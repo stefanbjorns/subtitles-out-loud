@@ -6,7 +6,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SUPPORT="$HOME/Library/Application Support"
 DEST="$SUPPORT/SubtitlesOutLoud"
 NAME="io.github.stefanbjorns.subtitles_out_loud"
-ID="$(tr -d '[:space:]' < "$HERE/extension_id.txt")"
+# One extension ID per line: the unpacked one, plus one for each store.
+ORIGINS="$(awk 'NF { printf "%s\"chrome-extension://%s/\"", sep, $1; sep = ", " }' "$HERE/extension_id.txt")"
 
 if [ "$(uname)" != "Darwin" ]; then
   echo "This is for Mac only. Windows does not need a helper."
@@ -30,7 +31,7 @@ install_for() {
   "description": "Subtitles Out Loud – reads subtitles with macOS voices",
   "path": "$DEST/subtitles_host.py",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://$ID/"]
+  "allowed_origins": [$ORIGINS]
 }
 JSON
   echo "Installed for: $(basename "$1")"

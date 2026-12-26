@@ -78,6 +78,10 @@ The voices are not included, because they belong to Apple, Microsoft and Google.
 node --test test/*.test.js
 ```
 
+## Privacy
+
+No data is collected. Some browser voices are online services that receive the subtitle text. See the [privacy policy](PRIVACY.md).
+
 ## License
 
 Copyright 2026 Stefán Þór Björnsson. Licensed under the [Apache License 2.0](LICENSE).
