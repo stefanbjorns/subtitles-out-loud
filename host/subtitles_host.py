@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""Hjálparforrit fyrir Subtitles Out Loud.
+"""Helper for Subtitles Out Loud.
 
-Chrome sendir hingað texta (native messaging) og forritið les hann upp með
-`say`, sem hefur aðgang að Premium/Enhanced-röddum macOS.
+The browser sends text here (native messaging) and this program speaks it with
+`say`, which has access to the Premium/Enhanced macOS voices.
 """
 import json
 import re
@@ -69,7 +69,7 @@ def main():
     while True:
         msg = read()
         if msg is None:
-            # Chrome lokaði tengingunni: klárum setninguna sem er í gangi.
+            # The browser closed the connection: finish the current phrase.
             if current:
                 current[1].wait()
             return

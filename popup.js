@@ -1,4 +1,4 @@
-const HOST = 'is.talvel.texta';
+const HOST = 'io.github.stefanbjorns.subtitles_out_loud';
 const DEFAULTS = {
   enabled: true,
   netflix: true,
@@ -12,20 +12,20 @@ const DEFAULTS = {
   onlyGood: true,
 };
 
-// Hjálparforritið með röddum Makkans er bara til fyrir Mac.
+// The helper with the Mac voices only exists for Mac.
 const MAC = /Mac/.test(navigator.platform);
 
 const $ = (id) => document.getElementById(id);
 const save = (obj) => chrome.storage.sync.set(obj);
 const isGood = (name) => /Premium|Enhanced|Neural|Natural/i.test(name);
 
-// --- Raddir Makkans (í gegnum hjálparforritið) ---
+// --- Mac voices (through the helper) ---
 function fillMacVoices(selected) {
   chrome.runtime.sendNativeMessage(HOST, { type: 'voices' }, (reply) => {
     const sel = $('macVoice');
     if (chrome.runtime.lastError || !reply) {
       sel.innerHTML = '<option value="">—</option>';
-      $('macStatus').textContent = 'Hjálparforritið fannst ekki. Raddir Chrome eru notaðar í staðinn.';
+      $('macStatus').textContent = 'Helper not found. Browser voices are used instead.';
       $('macStatus').className = 'warn';
       return;
     }
@@ -39,13 +39,13 @@ function fillMacVoices(selected) {
       o.textContent = `${isGood(v.name) ? '⭐ ' : ''}${v.name} (${v.lang})`;
       sel.appendChild(o);
     }
-    // Velur fyrstu Premium-röddina ef engin hefur verið valin.
+    // Pick the first Premium voice if none has been chosen.
     const pick = voices.find((v) => v.name === selected) || voices.find((v) => isGood(v.name)) || voices[0];
     if (pick) {
       sel.value = pick.name;
       if (pick.name !== selected) save({ macVoice: pick.name });
     }
-    $('macStatus').textContent = 'Hjálparforritið er tengt ✓';
+    $('macStatus').textContent = 'Helper connected ✓';
     $('macStatus').className = '';
   });
 }
@@ -70,8 +70,8 @@ $('test').addEventListener('click', () => {
   }, () => void chrome.runtime.lastError);
 });
 
-// --- Raddir Chrome ---
-// Grín-raddir í macOS sem enginn vill hlusta á heilan þátt.
+// --- Browser voices ---
+// macOS novelty voices that nobody wants to hear for a whole episode.
 const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Rocko|Shelley|Sandy|Flo|Eddy|Reed)\b/;
 
 function quality(v) {
@@ -86,13 +86,13 @@ function fillVoices(selected) {
     .getVoices()
     .filter((v) => v.lang.startsWith('en') && !NOVELTY.test(v.name));
   const good = english.filter((v) => quality(v) >= 2 || v.name === selected);
-  // Ef Chrome finnur engar Premium/Enhanced-raddir eru allar sýndar í staðinn.
+  // If the browser has no natural voices, show all of them instead.
   const useFilter = $('onlyGood').checked && good.length > 0;
   $('noGood').hidden = !($('onlyGood').checked && good.length === 0);
   const voices = (useFilter ? good : english)
     .sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name));
   const sel = $('voiceName');
-  sel.innerHTML = '<option value="">Sjálfgefin ensk rödd</option>';
+  sel.innerHTML = '<option value="">Default English voice</option>';
   for (const v of voices) {
     const o = document.createElement('option');
     o.value = v.name;
@@ -107,7 +107,7 @@ function showEngine(engine) {
   $('chromeBox').hidden = engine !== 'chrome';
 }
 
-// --- Hlaða stillingum ---
+// --- Load settings ---
 chrome.storage.sync.get(DEFAULTS, (s) => {
   $('enabled').checked = s.enabled;
   $('netflix').checked = s.netflix;
@@ -127,7 +127,7 @@ chrome.storage.sync.get(DEFAULTS, (s) => {
   speechSynthesis.onvoiceschanged = () => fillVoices($('voiceName').value || s.voiceName);
 });
 
-// --- Vista breytingar ---
+// --- Save changes ---
 $('engine').addEventListener('change', (e) => {
   save({ engine: e.target.value });
   showEngine(e.target.value);

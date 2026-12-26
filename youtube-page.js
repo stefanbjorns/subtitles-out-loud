@@ -1,12 +1,12 @@
-// Keyrir í síðunni sjálfri á YouTube. Spilarinn sækir allan sjálfvirka textann með
-// tímasetningum þegar kveikt er á CC; hér er afrit af svarinu sent til content.js.
+// Runs in the YouTube page itself. When CC is turned on, the player downloads all the
+// auto-generated captions with timings; a copy of that response is sent to content.js.
 (() => {
   const tracks = new Map();
-  const send = (t) => window.postMessage({ talvel: 'track', ...t }, location.origin);
+  const send = (t) => window.postMessage({ subtitlesOutLoud: 'track', ...t }, location.origin);
 
   function onLoad() {
     try {
-      const q = new URL(this.responseURL || this.talvelUrl, location.href).searchParams;
+      const q = new URL(this.responseURL || this.captionUrl, location.href).searchParams;
       if (q.get('kind') !== 'asr') return;
       const data = typeof this.response === 'string' ? JSON.parse(this.response) : this.response;
       if (!data || !Array.isArray(data.events)) return;
@@ -16,20 +16,20 @@
       tracks.set(track.key, track);
       if (tracks.size > 5) tracks.delete(tracks.keys().next().value);
       send(track);
-    } catch (e) { /* óþekkt snið: content.js les þá af skjánum */ }
+    } catch (e) { /* unknown format: content.js then reads from the screen */ }
   }
 
   const open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url) {
     if (String(url).includes('/api/timedtext')) {
-      this.talvelUrl = String(url);
+      this.captionUrl = String(url);
       this.addEventListener('load', onLoad, { once: true });
     }
     return open.apply(this, arguments);
   };
 
-  // content.js ræsist seinna og biður þá um það sem er þegar komið.
+  // content.js starts later and then asks for whatever has already arrived.
   window.addEventListener('message', (e) => {
-    if (e.source === window && e.data && e.data.talvel === 'hello') tracks.forEach(send);
+    if (e.source === window && e.data && e.data.subtitlesOutLoud === 'hello') tracks.forEach(send);
   });
 })();

@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { clean, cleanYoutube, newWords } = require('../texti.js');
+const { clean, cleanYoutube, newWords } = require('../text.js');
 
-// Líkir eftir því hvernig skjátextinn breytist og skilar öllu sem yrði lesið.
+// Simulates how the on-screen captions change and returns everything that would be spoken.
 function read(frames) {
   let prev = [];
   const out = [];
@@ -15,7 +15,7 @@ function read(frames) {
   return out.join(' ');
 }
 
-test('rúllandi texti er lesinn nákvæmlega einu sinni', () => {
+test('rolling captions are spoken exactly once', () => {
   assert.equal(read([
     'connecting the dots I dropped out of Reed College',
     'connecting the dots I dropped out of Reed College after',
@@ -27,19 +27,19 @@ test('rúllandi texti er lesinn nákvæmlega einu sinni', () => {
   ]), 'connecting the dots I dropped out of Reed College after the first 6 months but then');
 });
 
-test('texti í hornklofa er aldrei lesinn', () => {
+test('text in square brackets is never spoken', () => {
   assert.equal(cleanYoutube('[Music]'), '');
   assert.equal(cleanYoutube('hello [Applause] world'), 'hello world');
   assert.equal(clean('hello [door slams] world'), 'hello world');
 });
 
-test('hornklofi sem birtist í bútum eða rúllar burt er aldrei lesinn', () => {
+test('brackets that appear in pieces or scroll away are never spoken', () => {
   assert.equal(read([
     'what the [', 'what the [ __', 'what the [ __ ]', 'what the [ __ ] is this',
     '__ ] is this', '__ ] is this thing',
   ]), 'what the is this thing');
 });
 
-test('mælandamerki og nótur eru ekki lesin', () => {
+test('speaker markers and music notes are not spoken', () => {
   assert.equal(cleanYoutube('>> hi there ♪ la la ♪'), 'hi there la la');
 });

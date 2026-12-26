@@ -1,8 +1,8 @@
-// Milliliður á milli síðunnar (Netflix eða YouTube) og hjálparforritsins á Makkanum.
-const HOST = 'is.talvel.texta';
+// Relays messages between the page (Netflix or YouTube) and the helper on the Mac.
+const HOST = 'io.github.stefanbjorns.subtitles_out_loud';
 
 chrome.runtime.onConnect.addListener((page) => {
-  if (page.name !== 'talvel') return;
+  if (page.name !== 'subtitles-out-loud') return;
   let native = null;
 
   try {

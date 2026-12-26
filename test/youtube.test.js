@@ -1,14 +1,14 @@
-// Keyrir content.js óbreytta í hermi af YouTube-síðu og skráir hvað er sent til talvélarinnar.
+// Runs content.js unchanged in a simulated YouTube page and records what is sent to the voice.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const src = ['texti.js', 'content.js']
+const src = ['text.js', 'content.js']
   .map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 
-const STARTUP = 0.8; // ræsitími `say`
+const STARTUP = 0.8; // startup time of `say`
 
 function page(settings = {}, platform = 'MacIntel') {
   let now = 0, seq = 0, mutate, onWin, onMsg, onStore, windows = [];
@@ -58,7 +58,7 @@ function page(settings = {}, platform = 'MacIntel') {
   });
   return {
     spoken, video, events, cc,
-    track: (evs) => onWin({ source: window, data: { talvel: 'track', video: 'abc', key: 'k', events: evs } }), store: (c) => onStore(c),
+    track: (evs) => onWin({ source: window, data: { subtitlesOutLoud: 'track', video: 'abc', key: 'k', events: evs } }), store: (c) => onStore(c),
     said: () => spoken.map((m) => m.text).join(' '),
     show(lines, { rolling = true, svg = false } = {}) {
       windows = lines ? [{
@@ -68,7 +68,7 @@ function page(settings = {}, platform = 'MacIntel') {
       }] : [];
       mutate();
     },
-    // Líkir líka eftir því að síðan breytist stöðugt (á 20 ms fresti).
+    // Also simulates the page changing constantly (every 20 ms).
     run(ms) {
       const end = now + ms;
       while (now < end) {
@@ -82,7 +82,7 @@ function page(settings = {}, platform = 'MacIntel') {
   };
 }
 
-// Bætir við orði í einu í tvær línur sem rúlla, eins og YouTube gerir.
+// Adds one word at a time to two scrolling lines, as YouTube does.
 function roll(p, text, msPerWord, perLine = 7) {
   const lines = [[]];
   for (const w of text.split(' ')) {
@@ -95,23 +95,23 @@ function roll(p, text, msPerWord, perLine = 7) {
 
 const TALK = 'connecting the dots I dropped out of Reed College after the first 6 months but then stayed around as a drop-in for another 18 months or so before I really quit';
 
-test('sjálfvirkur texti: öll orð lesin einu sinni og hljóðið endurheimt', () => {
+test('auto captions: every word spoken once and volume restored', () => {
   const p = page();
   roll(p, TALK, 300);
   p.run(20000);
   assert.equal(p.said(), TALK);
-  assert.ok(p.spoken.length < 8, `of margir bútar: ${p.spoken.length}`);
+  assert.ok(p.spoken.length < 8, `too many phrases: ${p.spoken.length}`);
   assert.equal(p.video.volume, 1);
 });
 
-test('hornklofar eru ekki lesnir í rúllandi texta', () => {
+test('brackets are not spoken in rolling captions', () => {
   const p = page();
   roll(p, '[Music] so this is what [ __ ] happened next [Applause] thank you all very much', 300);
   p.run(20000);
   assert.equal(p.said(), 'so this is what happened next thank you all very much');
 });
 
-test('hratt tal með „stöðva myndina“: ekkert orð tapast og myndin fer aftur af stað', () => {
+test('fast speech with pausing on: no word is lost and the video resumes', () => {
   const p = page({ waitForSpeech: true });
   const words = Array.from({ length: 120 }, (_, i) => `w${i}`);
   const lines = [[]];
@@ -129,14 +129,14 @@ test('hratt tal með „stöðva myndina“: ekkert orð tapast og myndin fer af
   assert.equal(p.video.paused, false);
 });
 
-test('tilkynning YouTube um textarásina er ekki lesin', () => {
+test("YouTube's caption track notice is not spoken", () => {
   const p = page();
   p.show(['English (auto-generated)', 'Click for settings'], { rolling: false, svg: true });
   p.run(3000);
   assert.equal(p.said(), '');
 });
 
-test('handgerður texti er lesinn í heilum setningum', () => {
+test('manual subtitles are spoken as whole lines', () => {
   const p = page();
   p.show(['So why did I drop out?'], { rolling: false });
   p.run(3000);
@@ -148,7 +148,7 @@ test('handgerður texti er lesinn í heilum setningum', () => {
   assert.equal(p.video.volume, 1);
 });
 
-test('spólun hendir gömlum orðum', () => {
+test('seeking discards old words', () => {
   const p = page();
   roll(p, 'one two three four five six seven eight nine', 50);
   p.events.seeking({ target: p.video });
@@ -159,14 +159,14 @@ test('spólun hendir gömlum orðum', () => {
   assert.equal(p.spoken.slice(n).map((m) => m.text).join(' '), 'alpha beta gamma delta epsilon zeta');
 });
 
-test('hægt er að slökkva á YouTube sérstaklega', () => {
+test('YouTube can be turned off separately', () => {
   const p = page({ youtube: false });
   roll(p, TALK, 100);
   p.run(5000);
   assert.equal(p.said(), '');
 });
 
-// Tímasettur texti eins og YouTube sendir hann: 7 orð í línu, eitt orð á `ms` fresti.
+// Timed captions as YouTube sends them: 7 words per line, one word every `ms`.
 function timed(text, ms, from = 1000) {
   const words = text.split(' ');
   const evs = [{ tStartMs: 0, id: 1 }];
@@ -177,7 +177,7 @@ function timed(text, ms, from = 1000) {
   return evs;
 }
 
-test('tímalína: hvert orð lesið einu sinni og bútar byrja með myndinni', () => {
+test('timeline: every word spoken once and phrases start with the video', () => {
   const p = page();
   p.track(timed(TALK, 330));
   p.run(20000);
@@ -186,14 +186,14 @@ test('tímalína: hvert orð lesið einu sinni og bútar byrja með myndinni', (
   let i = 0;
   for (const m of p.spoken) {
     const late = m.at - (1 + i * 0.33);
-    assert.ok(late > -0.5 && late < 0.8, `${late.toFixed(2)} sek. á eftir: ${m.text}`);
+    assert.ok(late > -0.5 && late < 0.8, `${late.toFixed(2)} s late: ${m.text}`);
     i += m.text.split(' ').length;
   }
   assert.equal(i, all.length);
   assert.equal(p.video.volume, 1);
 });
 
-test('tímalína: textinn á skjánum er ekki lesinn aftur', () => {
+test('timeline: on-screen text is not spoken again', () => {
   const p = page();
   p.track(timed(TALK, 330));
   p.run(700);
@@ -202,25 +202,25 @@ test('tímalína: textinn á skjánum er ekki lesinn aftur', () => {
   assert.equal(p.said(), TALK);
 });
 
-test('tímalína: hornklofar eru ekki lesnir', () => {
+test('timeline: brackets are not spoken', () => {
   const p = page();
   p.track(timed('[Music] so this is what [ __ ] happened next [Applause] thank you', 330));
   p.run(20000);
   assert.equal(p.said(), 'so this is what happened next thank you');
 });
 
-test('tímalína: hratt tal dregst aldrei langt aftur úr', () => {
+test('timeline: fast speech never falls far behind', () => {
   const p = page();
   const words = Array.from({ length: 300 }, (_, i) => `w${i}`);
   p.track(timed(words.join(' '), 180));
   p.run(70000);
   for (const m of p.spoken) {
     const late = m.at - (1 + Number(m.text.split(' ')[0].slice(1)) * 0.18);
-    assert.ok(late < 5, `${late.toFixed(1)} sek. á eftir`);
+    assert.ok(late < 5, `${late.toFixed(1)} s late`);
   }
 });
 
-test('tímalína: „stöðva myndina“ sleppir engu í hröðu tali', () => {
+test('timeline: pausing skips nothing in fast speech', () => {
   const p = page({ waitForSpeech: true });
   const text = Array.from({ length: 100 }, (_, i) => `w${i}`).join(' ');
   p.track(timed(text, 150));
@@ -229,7 +229,7 @@ test('tímalína: „stöðva myndina“ sleppir engu í hröðu tali', () => {
   assert.equal(p.video.paused, false);
 });
 
-test('tímalína: spólun byrjar á réttum stað og ekkert er lesið þegar CC er slökkt', () => {
+test('timeline: seeking starts at the right place and nothing is spoken with CC off', () => {
   const p = page();
   const words = Array.from({ length: 200 }, (_, i) => `w${i}`);
   p.track(timed(words.join(' '), 400));
@@ -239,14 +239,14 @@ test('tímalína: spólun byrjar á réttum stað og ekkert er lesið þegar CC 
   p.events.seeking({ target: p.video });
   p.run(8000);
   const first = Number(p.spoken[n].text.split(' ')[0].slice(1));
-  assert.ok(1 + first * 0.4 > 48.5, `byrjaði á ${first}`);
+  assert.ok(1 + first * 0.4 > 48.5, `started at ${first}`);
   p.cc.on = false;
   const m = p.spoken.length;
   p.run(8000);
   assert.equal(p.spoken.length, m);
 });
 
-test('ef tímalínan er ekki sú sem er á skjánum er lesið af skjánum', () => {
+test('reads from the screen if the timeline is not the one shown', () => {
   const p = page();
   p.track(timed('uno dos tres cuatro cinco seis siete', 300, 30000));
   roll(p, TALK, 300);
@@ -254,7 +254,7 @@ test('ef tímalínan er ekki sú sem er á skjánum er lesið af skjánum', () =
   assert.equal(p.said(), TALK);
 });
 
-test('Windows: raddir vafrans eru notaðar strax, án hjálparforrits', () => {
+test('Windows: browser voices are used right away, without the helper', () => {
   const p = page({}, 'Win32');
   p.track(timed(TALK, 330));
   p.run(20000);

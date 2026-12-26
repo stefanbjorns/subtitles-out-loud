@@ -1,26 +1,26 @@
-// Les textann á Netflix og YouTube upphátt jafnóðum og hann birtist.
+// Reads Netflix and YouTube subtitles out loud as they appear.
 (() => {
-  const { clean, cleanYoutube, newWords, buildChunks, matches } = TalvelTexti;
+  const { clean, cleanYoutube, newWords, buildChunks, matches } = SubtitleText;
   const YOUTUBE = location.hostname.endsWith('youtube.com');
   const SITE = YOUTUBE ? 'youtube' : 'netflix';
 
-  // Sjálfvirkur YouTube-texti kemur orð fyrir orð, svo orðum er safnað í búta.
-  const MIN_WORDS = 6; // nóg til að byrja að lesa
-  const QUIET_MS = 700; // eða svona löng þögn
-  const BEHIND_WORDS = 15; // hér er talvélin orðin á eftir
-  const MAX_WORDS = 40; // elstu orðunum er sleppt umfram þetta
+  // Auto-generated YouTube captions arrive word by word, so words are collected into phrases.
+  const MIN_WORDS = 6; // enough to start speaking
+  const QUIET_MS = 700; // or a pause this long
+  const BEHIND_WORDS = 15; // the voice has fallen behind at this point
+  const MAX_WORDS = 40; // beyond this, the oldest words are dropped
 
-  // Þegar tímalína textans er þekkt er lesið eftir henni í stað þess að bíða eftir orðunum.
-  const LEAD_MAC = 0.8; // `say` er svona lengi í gang (sek., mælt með Ava Premium)
+  // When the caption timeline is known, follow it instead of waiting for the words.
+  const LEAD_MAC = 0.8; // how long `say` takes to start (seconds, measured with Ava Premium)
   const LEAD_CHROME = 0.2;
-  const MAX_SPEEDUP = 1.5; // mesta hröðun til að halda í við myndina
-  const MAX_LAG = 4; // sleppum bútum ef talvélin er orðin svona langt á eftir (sek.)
+  const MAX_SPEEDUP = 1.5; // maximum speed-up to keep pace with the video
+  const MAX_LAG = 4; // skip phrases once the voice is this far behind (seconds)
 
   const DEFAULTS = {
     enabled: true,
     netflix: true,
     youtube: true,
-    engine: 'mac', // 'mac' = raddir Makkans í gegnum hjálparforritið, 'chrome' = raddir Chrome
+    engine: 'mac', // 'mac' = Mac voices through the helper, 'chrome' = browser voices
     macVoice: '',
     rate: 1.1,
     voiceName: '',
@@ -33,38 +33,38 @@
   let pending = null;
   let speaking = false;
   let currentId = 0;
-  let currentUtterance = null; // heldur í setninguna svo Chrome hendi henni ekki
+  let currentUtterance = null; // keeps a reference so Chrome does not discard the utterance
   let savedVolume = null;
   let pausedByUs = false;
   let debounce = null;
-  let shownWords = []; // orðin sem voru síðast á skjánum (rúllandi texti)
-  let buffer = []; // orð sem bíða lesturs (rúllandi texti)
+  let shownWords = []; // the words last seen on screen (rolling captions)
+  let buffer = []; // words waiting to be spoken (rolling captions)
   let quietTimer = null;
   let unduckTimer = null;
-  const tracks = new Map(); // tímasettur texti sem YouTube-spilarinn hefur sótt
-  let track = null; // sá sem er á skjánum núna
-  let nextChunk = -1; // -1 = finna réttan stað út frá tímanum í myndinni
+  const tracks = new Map(); // timed captions the YouTube player has downloaded
+  let track = null; // the one on screen now
+  let nextChunk = -1; // -1 = find the right place from the video time
   let lastTime = 0;
 
-  // Hjálparforritið er bara til fyrir Mac. Annars staðar eru raddir vafrans notaðar.
+  // The helper only exists for Mac. Everywhere else the browser voices are used.
   const MAC = /Mac/.test(navigator.platform);
   const useMac = () => MAC && settings.engine === 'mac' && nativeOk;
 
   const active = () => settings.enabled && settings[SITE];
 
-  // --- Tenging við hjálparforritið ---
+  // --- Connection to the helper ---
   let port = null;
   let nativeOk = true;
 
   function nativePort() {
     if (port || !nativeOk) return port;
-    port = chrome.runtime.connect({ name: 'talvel' });
+    port = chrome.runtime.connect({ name: 'subtitles-out-loud' });
     port.onMessage.addListener((msg) => {
       if (msg.type === 'done' && msg.id === currentId) finished();
       if (msg.type === 'unavailable') {
         nativeOk = false;
         port = null;
-        console.warn('Subtitles Out Loud: hjálparforritið svarar ekki, nota raddir Chrome.');
+        console.warn('Subtitles Out Loud: the helper is not responding, using browser voices.');
         if (speaking) finished();
       }
     });
@@ -75,21 +75,21 @@
   chrome.storage.sync.get(DEFAULTS, (s) => { settings = s; });
   chrome.storage.onChanged.addListener((changes) => {
     for (const [key, { newValue }] of Object.entries(changes)) settings[key] = newValue;
-    if (changes.engine) nativeOk = true; // reyna aftur ef skipt er um vél
+    if (changes.engine) nativeOk = true; // try again if the engine is changed
     if (!active()) stopAll();
-    // Uppfærir hljóðstyrkinn strax ef sleðinn er hreyfður á meðan talað er.
+    // Apply the volume immediately if the slider moves while speaking.
     if (changes.duckLevel && savedVolume !== null) {
       const v = video();
       if (v) v.volume = savedVolume * settings.duckLevel;
     }
   });
 
-  // Á YouTube eru líka forskoðunarmyndbönd á síðunni, svo spilarinn er valinn sérstaklega.
+  // YouTube pages also contain preview videos, so the player is selected explicitly.
   const video = () => document.querySelector(
     YOUTUBE ? '#movie_player video, #shorts-player video' : 'video'
   );
 
-  // Textagluggar YouTube, án tilkynningarinnar „English (auto-generated)“ sem er með tákni.
+  // YouTube caption windows, without the "English (auto-generated)" notice, which has an icon.
   function youtubeWindows() {
     return [...document.querySelectorAll(
       '#movie_player .caption-window, #shorts-player .caption-window'
@@ -136,7 +136,7 @@
     if (v && v.paused) v.play().catch(() => {});
   }
 
-  // Kallað þegar setning hefur verið lesin til enda.
+  // Called when a phrase has been spoken to the end.
   function finished() {
     speaking = false;
     currentUtterance = null;
@@ -152,14 +152,14 @@
       pending = null;
       speak(next);
     } else {
-      // Sjálfvirkur texti er samfelldur: bíðum aðeins svo hljóðið hoppi ekki á milli búta.
+      // Auto-generated captions are continuous: wait a little so the volume does not jump between phrases.
       if (shownWords.length) unduckTimer = setTimeout(() => duck(false), 1200);
       else duck(false);
       resumeIfPaused();
     }
   }
 
-  // Les orðin sem hafa safnast upp ef komið er nóg í setningarbút.
+  // Speaks the collected words once there are enough for a phrase.
   function flush(force = false) {
     if (speaking || !buffer.length) return;
     clearTimeout(quietTimer);
@@ -171,11 +171,11 @@
     const behind = buffer.length > BEHIND_WORDS;
     const text = buffer.join(' ');
     buffer = [];
-    speak(text, behind ? 1.2 : 1); // les aðeins hraðar til að ná myndinni
+    speak(text, behind ? 1.2 : 1); // slightly faster, to catch up with the video
   }
 
   function onRollingChange(text) {
-    if (!text) return; // sömu orð geta birst aftur, svo shownWords helst
+    if (!text) return; // the same words may reappear, so shownWords is kept
     const words = text.split(' ');
     const added = newWords(shownWords, words);
     shownWords = words;
@@ -216,7 +216,7 @@
     }
   }
 
-  // --- Upplestur eftir tímalínu (sjálfvirkur YouTube-texti) ---
+  // --- Speaking along a timeline (auto-generated YouTube captions) ---
   function videoId() {
     const short = location.pathname.match(/^\/shorts\/([^/]+)/);
     return short ? short[1] : new URLSearchParams(location.search).get('v');
@@ -229,7 +229,7 @@
     return b ? b.getAttribute('aria-pressed') === 'true' : youtubeWindows().length > 0;
   }
 
-  // Passar að tímalínan sé sú sem er á skjánum, t.d. ef skipt er um tungumál.
+  // Makes sure the timeline is the one on screen, e.g. after a language change.
   function checkTrack(text) {
     const words = text.split(' ');
     const v = video();
@@ -253,10 +253,10 @@
     const speed = v.playbackRate || 1;
     const lead = useMac() ? LEAD_MAC : LEAD_CHROME;
     const now = v.currentTime + lead * speed;
-    if (Math.abs(now - lastTime) > 3) nextChunk = -1; // spólað, eða auglýsingu lauk
+    if (Math.abs(now - lastTime) > 3) nextChunk = -1; // seeked, or an ad has ended
     lastTime = now;
     if (nextChunk < 0) {
-      // Byrjum ekki í miðri setningu nema hún sé rétt að hefjast.
+      // Do not start mid-sentence unless it has only just begun.
       nextChunk = chunks.findIndex((c) => c.start > now - 1);
       if (nextChunk < 0) nextChunk = chunks.length;
     }
@@ -276,7 +276,7 @@
     }
     const { words } = chunks[nextChunk++];
     const text = words.join(' ');
-    // Hraðinn er valinn svo búturinn klárist áður en sá næsti byrjar.
+    // Pick a speed that finishes this phrase before the next one starts.
     const end = nextChunk < chunks.length ? chunks[nextChunk].start : Infinity;
     const seconds = Math.max(0.5, (end - now) / speed - lead);
     const needed = (Math.max(words.length, text.length / 6) / seconds) * 60 / 180;
@@ -304,9 +304,9 @@
     const text = currentSubtitle();
     if (YOUTUBE) {
       if (text) checkTrack(text);
-      if (timeline()) return; // tick() sér um lesturinn
+      if (timeline()) return; // tick() does the speaking
       const windows = youtubeWindows();
-      // Glugginn getur horfið augnablik; þá gildir það sem var síðast.
+      // The window can vanish for a moment; the last known state then applies.
       const rolling = windows.length
         ? windows.some((w) => w.classList.contains('ytp-caption-window-rollup'))
         : shownWords.length > 0;
@@ -321,7 +321,7 @@
     lastText = text;
 
     if (speaking) {
-      // Ný setning kom áður en talvélin kláraði: geymum hana (bara þá nýjustu).
+      // A new line arrived before the voice finished: keep it (only the latest).
       pending = text;
       if (settings.waitForSpeech) {
         const v = video();
@@ -336,11 +336,11 @@
   }
 
   if (YOUTUBE) {
-    // Þegar spólað er eða skipt um myndband á gamli textinn ekki við lengur.
+    // After seeking or changing videos, the old text no longer applies.
     document.addEventListener('seeking', (e) => { if (e.target === video()) stopAll(); }, true);
     document.addEventListener('yt-navigate-start', stopAll);
     window.addEventListener('message', (e) => {
-      if (e.source !== window || !e.data || e.data.talvel !== 'track') return;
+      if (e.source !== window || !e.data || e.data.subtitlesOutLoud !== 'track') return;
       const chunks = buildChunks(e.data.events);
       if (!chunks.length) return;
       tracks.delete(e.data.key);
@@ -351,13 +351,13 @@
         nextChunk = -1;
       }
     });
-    window.postMessage({ talvel: 'hello' }, location.origin);
+    window.postMessage({ subtitlesOutLoud: 'hello' }, location.origin);
     setInterval(tick, 100);
   }
 
   new MutationObserver(() => {
-    // YouTube-síðan breytist stöðugt og textinn kæmist aldrei að ef tíminn væri
-    // endurstilltur við hverja breytingu eins og á Netflix.
+    // The YouTube page changes constantly, so the text would never get through if the
+    // timer were reset on every change as it is on Netflix.
     if (YOUTUBE && debounce) return;
     clearTimeout(debounce);
     debounce = setTimeout(() => {

@@ -1,6 +1,6 @@
-// Textavinnsla án tenginga við vafrann, svo hægt sé að prófa hana með `node --test`.
-const TalvelTexti = {
-  // Fjarlægir hljóðlýsingar eins og [tónlist] eða (andvarpar) og bandstrik í samtölum.
+// Text processing with no browser dependencies, so it can be tested with `node --test`.
+const SubtitleText = {
+  // Removes sound descriptions such as [music] or (sighs), and dialogue dashes.
   clean(text) {
     return text
       .replace(/\[[^\]]*\]/g, ' ')
@@ -10,10 +10,10 @@ const TalvelTexti = {
       .trim();
   },
 
-  // YouTube birtir orð fyrir orð og rúllar línum burt, svo hornklofi getur verið
-  // hálfur á skjánum: opnaður en ólokaður, eða lokaður en byrjunin farin.
+  // YouTube shows captions word by word and scrolls lines away, so a bracket can be
+  // half visible: opened but not closed, or closed with its start already gone.
   cleanYoutube(text) {
-    return TalvelTexti.clean(
+    return SubtitleText.clean(
       text
         .replace(/\[[^\]]*\]/g, ' ')
         .replace(/^[^\[\]]*\]/, ' ')
@@ -22,8 +22,8 @@ const TalvelTexti = {
     );
   },
 
-  // Skilar orðunum í `next` sem voru ekki þegar á skjánum í `prev`:
-  // finnur lengsta enda á `prev` sem er líka upphafið á `next`.
+  // Returns the words in `next` that were not already on screen in `prev`:
+  // finds the longest end of `prev` that is also the start of `next`.
   newWords(prev, next) {
     for (let k = Math.min(prev.length, next.length); k > 0; k--) {
       const tail = prev.slice(prev.length - k);
@@ -32,11 +32,11 @@ const TalvelTexti = {
     return next;
   },
 
-  // Breytir tímasettum texta YouTube (json3) í setningarbúta: [{ start, words }], tími í sekúndum.
+  // Turns YouTube's timed captions (json3) into phrases: [{ start, words }], times in seconds.
   buildChunks(events) {
     const words = [];
-    let inside = false; // innan hornklofa
-    let fresh = false; // næsta orð byrjar nýjan bút
+    let inside = false; // inside square brackets
+    let fresh = false; // the next word starts a new phrase
     for (const ev of events) {
       for (const seg of ev.segs || []) {
         const at = (ev.tStartMs + (seg.tOffsetMs || 0)) / 1000;
@@ -47,7 +47,7 @@ const TalvelTexti = {
           else if (!inside) text += c;
         }
         if (/>>/.test(text)) fresh = true;
-        for (const w of TalvelTexti.cleanYoutube(text).split(' ').filter(Boolean)) {
+        for (const w of SubtitleText.cleanYoutube(text).split(' ').filter(Boolean)) {
           words.push({ w, at, fresh });
           fresh = false;
         }
@@ -70,7 +70,7 @@ const TalvelTexti = {
         if (x.fresh || gap > 1.2 || /[.?!]["']?$/.test(last.w) || (cur.length >= MIN && gap > 0.6)) {
           cut(cur.length);
         } else if (cur.length >= MAX) {
-          // Of langt: skiptum þar sem þögnin er lengst.
+          // Too long: split at the longest pause.
           let best = MIN;
           for (let i = MIN; i < cur.length; i++) {
             if (cur[i].at - cur[i - 1].at > cur[best].at - cur[best - 1].at) best = i;
@@ -84,7 +84,7 @@ const TalvelTexti = {
     return chunks;
   },
 
-  // Er textinn á skjánum úr þessum bútum, nálægt tímanum t?
+  // Does the text on screen come from these phrases, close to time t?
   matches(chunks, shown, t) {
     const near = new Set();
     for (const c of chunks) {
@@ -94,4 +94,4 @@ const TalvelTexti = {
   },
 };
 
-if (typeof module !== 'undefined') module.exports = TalvelTexti;
+if (typeof module !== 'undefined') module.exports = SubtitleText;

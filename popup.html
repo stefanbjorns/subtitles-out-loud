@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="is">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <style>
@@ -17,47 +17,47 @@
 </head>
 <body>
   <h1>Subtitles Out Loud</h1>
-  <label><input type="checkbox" id="enabled"> Kveikt</label>
+  <label><input type="checkbox" id="enabled"> On</label>
   <fieldset>
     <label><input type="checkbox" id="netflix"> Netflix</label>
     <label><input type="checkbox" id="youtube"> YouTube
-      <small>Kveiktu á texta (CC) í spilaranum. Virkar líka með sjálfvirkum texta.</small>
+      <small>Turn on subtitles (CC) in the player. Auto-generated captions work too.</small>
     </label>
   </fieldset>
 
-  <label id="engineBox">Talvél
+  <label id="engineBox">Speech engine
     <select id="engine">
-      <option value="mac">Raddir Makkans (bestu raddirnar)</option>
-      <option value="chrome">Raddir vafrans</option>
+      <option value="mac">Mac voices (best quality)</option>
+      <option value="chrome">Browser voices</option>
     </select>
   </label>
 
   <fieldset id="macBox">
-    <label>Rödd
+    <label>Voice
       <select id="macVoice"></select>
     </label>
     <small id="macStatus"></small>
-    <button id="test">▶ Prófa rödd</button>
+    <button id="test">▶ Test voice</button>
   </fieldset>
 
   <fieldset id="chromeBox">
-    <label>Rödd
+    <label>Voice
       <select id="voiceName"></select>
-      <small id="noGood" hidden>Vafrinn finnur engar náttúrulegar raddir, svo allar raddir eru sýndar.</small>
+      <small id="noGood" hidden>The browser has no natural voices, so all voices are shown.</small>
     </label>
-    <label><input type="checkbox" id="onlyGood"> Bara náttúrulegar raddir (⭐)</label>
-    <button id="testChrome">▶ Prófa rödd</button>
+    <label><input type="checkbox" id="onlyGood"> Natural voices only (⭐)</label>
+    <button id="testChrome">▶ Test voice</button>
   </fieldset>
 
-  <label>Hraði: <span id="rateVal"></span>
+  <label>Speed: <span id="rateVal"></span>
     <input type="range" id="rate" min="0.8" max="1.8" step="0.05">
   </label>
-  <label>Hljóðið í myndinni á meðan talað er: <span id="duckVal"></span>
+  <label>Video volume while speaking: <span id="duckVal"></span>
     <input type="range" id="duckLevel" min="0" max="1" step="0.05">
-    <small>0% = þagnar alveg, 100% = óbreytt.</small>
+    <small>0% = silent, 100% = unchanged.</small>
   </label>
-  <label><input type="checkbox" id="waitForSpeech"> Stöðva myndina ef talvélin er á eftir
-    <small>Þá missirðu ekki af neinni setningu, en myndin hikar stundum.</small>
+  <label><input type="checkbox" id="waitForSpeech"> Pause the video if the voice falls behind
+    <small>You won't miss a line, but the video may pause briefly.</small>
   </label>
   <footer>Made by <a href="https://github.com/stefanbjorns/subtitles-out-loud" target="_blank">Stefán Þór Björnsson</a></footer>
   <script src="popup.js"></script>

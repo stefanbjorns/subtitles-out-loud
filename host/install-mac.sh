@@ -4,8 +4,8 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SUPPORT="$HOME/Library/Application Support"
-DEST="$SUPPORT/TextaTalvel"
-NAME="is.talvel.texta"
+DEST="$SUPPORT/SubtitlesOutLoud"
+NAME="io.github.stefanbjorns.subtitles_out_loud"
 ID="$(tr -d '[:space:]' < "$HERE/extension_id.txt")"
 
 if [ "$(uname)" != "Darwin" ]; then
@@ -19,8 +19,8 @@ if ! /usr/bin/python3 -c 'pass' 2>/dev/null; then
 fi
 
 mkdir -p "$DEST"
-cp "$HERE/talvel_host.py" "$DEST/talvel_host.py"
-chmod 755 "$DEST/talvel_host.py"
+cp "$HERE/subtitles_host.py" "$DEST/subtitles_host.py"
+chmod 755 "$DEST/subtitles_host.py"
 
 install_for() {
   mkdir -p "$1/NativeMessagingHosts"
@@ -28,7 +28,7 @@ install_for() {
 {
   "name": "$NAME",
   "description": "Subtitles Out Loud – reads subtitles with macOS voices",
-  "path": "$DEST/talvel_host.py",
+  "path": "$DEST/subtitles_host.py",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$ID/"]
 }
