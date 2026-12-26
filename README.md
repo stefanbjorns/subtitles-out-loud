@@ -1,30 +1,68 @@
 # Texta talvél
 
-Chrome-viðbót sem les enska skjátextann á **Netflix** og **YouTube** upphátt með röddum macOS (eða Chrome).
+Vafraviðbót sem les enska skjátextann á **YouTube** og **Netflix** upphátt á meðan þú horfir.
+Virkar í Chrome og Edge, á **Mac og Windows**.
 
-- Virkar með sjálfvirkum texta YouTube (auto-generated). Hann kemur orð fyrir orð, svo viðbótin safnar orðum í búta og les hvert orð einu sinni.
-- Texti innan hornklofa, t.d. `[Music]`, er aldrei lesinn. Sama gildir um texta í svigum.
-- Hægt er að slökkva á Netflix og YouTube hvoru í sínu lagi í valmynd viðbótarinnar.
+- Les líka sjálfvirkan texta á YouTube (auto-generated).
+- Texti innan hornklofa, t.d. `[Music]`, er aldrei lesinn.
+- Lækkar hljóðið í myndinni á meðan talað er.
 
-## Uppsetning
+**Leiðbeiningar:** [Windows](#windows) · [Mac](#mac) · [Notkun](#notkun) · [Ef ekkert heyrist](#ef-ekkert-heyrist)
 
-1. Opnaðu `chrome://extensions` og kveiktu á **Developer mode**.
-2. Veldu **Load unpacked** og þessa möppu.
-3. Hjálparforritið (fyrir raddir Makkans):
+## Sækja viðbótina
 
-```bash
-mkdir -p ~/Library/Application\ Support/NetflixTalvel
-cp host/talvel_host.py ~/Library/Application\ Support/NetflixTalvel/
-chmod +x ~/Library/Application\ Support/NetflixTalvel/talvel_host.py
-cp host/is.talvel.netflix.json ~/Library/Application\ Support/Google/Chrome/NativeMessagingHosts/
-```
+1. Ýttu á græna **Code**-hnappinn efst á þessari síðu og veldu **Download ZIP**.
+2. Afþjappaðu skrána og settu möppuna á stað þar sem hún fær að vera, t.d. í Documents. Vafrinn les viðbótina úr möppunni, svo hún hættir að virka ef möppunni er eytt.
 
-Slóðin í `host/is.talvel.netflix.json` þarf að passa við notandann á tölvunni. Heitið `is.talvel.netflix` er frá fyrri útgáfu og helst óbreytt svo uppsetningin haldi áfram að virka.
+## Windows
 
-Eftir breytingar á kóðanum þarf að endurhlaða viðbótina í `chrome://extensions` og síðuna sjálfa.
+Ekkert þarf að setja upp nema viðbótina sjálfa. **Mælt er með Edge**, því þar fylgja náttúrulegar raddir ókeypis (nafnið endar á „Online (Natural)“). Þær þurfa nettengingu. Chrome virkar líka, en raddirnar þar eru vélrænni.
 
-## Próf
+1. Opnaðu `edge://extensions` í Edge (eða `chrome://extensions` í Chrome).
+2. Kveiktu á **Developer mode**.
+3. Ýttu á **Load unpacked** og veldu möppuna sem inniheldur `manifest.json`.
+4. Smelltu á viðbótina (púsltáknið efst til hægri), veldu rödd og ýttu á **Prófa rödd**.
+
+## Mac
+
+1. Opnaðu `chrome://extensions` í Chrome.
+2. Kveiktu á **Developer mode**.
+3. Ýttu á **Load unpacked** og veldu möppuna sem inniheldur `manifest.json`.
+
+Þá virkar viðbótin með röddum vafrans. Til að fá bestu raddirnar:
+
+4. Sæktu góða rödd: **System Settings → Accessibility → Spoken Content → System Voice → ⓘ / Manage Voices → English**. Til dæmis **Ava (Premium)** eða **Zoe (Premium)**. Þær eru ókeypis.
+5. Settu upp hjálparforritið. Opnaðu **Terminal**, skrifaðu `bash` og bil, dragðu skrána `host/setja-upp-mac.sh` inn í gluggann og ýttu á Enter.
+   Ef Python vantar segir skriftan hvað á að gera.
+6. Endurræstu vafrann, smelltu á viðbótina og veldu röddina.
+
+## Notkun
+
+1. Opnaðu myndband á YouTube eða Netflix. Flipar sem voru opnir fyrir uppsetningu þurfa endurhleðslu.
+2. Kveiktu á **enskum texta** (CC) í spilaranum. Á YouTube má þýða texta á öðrum málum: **Settings → Subtitles/CC → Auto-translate → English**.
+3. Í valmynd viðbótarinnar stillirðu rödd, hraða og hve lágt hljóðið í myndinni fer. Þar er líka slökkt á YouTube eða Netflix.
+
+Ef talað er mjög hratt les viðbótin hraðar til að halda í við myndina. Hakaðu við **Stöðva myndina ef talvélin er á eftir** ef þú vilt ekki missa af neinu.
+
+## Ef ekkert heyrist
+
+- Endurhlaðdu síðuna.
+- Athugaðu að textinn sjáist á myndinni og að hakað sé við „Kveikt“ í viðbótinni.
+- Ýttu á **Prófa rödd** í viðbótinni.
+- Mac: ef þar stendur „Hjálparforritið fannst ekki“ skaltu keyra `setja-upp-mac.sh` aftur og endurræsa vafrann.
+
+## Uppfæra
+
+Sæktu ZIP-skrána aftur, settu nýju skrárnar í sömu möppu og ýttu á ↻ við viðbótina á `chrome://extensions` eða `edge://extensions`. Endurhlaðdu svo opna flipa.
+
+## Um raddirnar
+
+Raddirnar fylgja ekki með, því þær tilheyra Apple, Microsoft og Google. Hver og einn sækir þær ókeypis eins og lýst er að ofan.
+
+## Fyrir forritara
 
 ```bash
 node --test prof/*.test.js
 ```
+
+Heitið `is.talvel.netflix` á hjálparforritinu er frá því viðbótin var bara fyrir Netflix og helst óbreytt svo eldri uppsetningar virki.

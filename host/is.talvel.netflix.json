@@ -1,7 +1,0 @@
-{
-  "name": "is.talvel.netflix",
-  "description": "Texta talvél – les texta með röddum macOS",
-  "path": "/Users/stefan/Library/Application Support/NetflixTalvel/talvel_host.py",
-  "type": "stdio",
-  "allowed_origins": ["chrome-extension://mflkmdnjliehdjbleamdkmepdgdmaopi/"]
-}

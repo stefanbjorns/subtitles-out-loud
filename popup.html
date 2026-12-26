@@ -9,6 +9,7 @@
     select, input[type=range] { width: 100%; margin-top: 4px; }
     small { color: #666; display: block; margin-top: 2px; }
     .warn { color: #b3261e; }
+    [hidden] { display: none !important; }
     button { margin-top: 6px; }
     fieldset { border: 1px solid #ddd; border-radius: 6px; padding: 4px 10px; margin: 10px 0; }
   </style>
@@ -23,10 +24,10 @@
     </label>
   </fieldset>
 
-  <label>Talvél
+  <label id="engineBox">Talvél
     <select id="engine">
       <option value="mac">Raddir Makkans (bestu raddirnar)</option>
-      <option value="chrome">Raddir Chrome</option>
+      <option value="chrome">Raddir vafrans</option>
     </select>
   </label>
 
@@ -41,9 +42,10 @@
   <fieldset id="chromeBox">
     <label>Rödd
       <select id="voiceName"></select>
-      <small id="noGood" hidden>Chrome finnur engar Premium/Enhanced-raddir, svo allar raddir eru sýndar.</small>
+      <small id="noGood" hidden>Vafrinn finnur engar náttúrulegar raddir, svo allar raddir eru sýndar.</small>
     </label>
     <label><input type="checkbox" id="onlyGood"> Bara náttúrulegar raddir (⭐)</label>
+    <button id="testChrome">▶ Prófa rödd</button>
   </fieldset>
 
   <label>Hraði: <span id="rateVal"></span>

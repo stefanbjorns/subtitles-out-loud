@@ -1,6 +1,6 @@
 // Les textann á Netflix og YouTube upphátt jafnóðum og hann birtist.
 (() => {
-  const { clean, cleanYoutube, newWords } = TalvelTexti;
+  const { clean, cleanYoutube, newWords, buildChunks, matches } = TalvelTexti;
   const YOUTUBE = location.hostname.endsWith('youtube.com');
   const SITE = YOUTUBE ? 'youtube' : 'netflix';
 
@@ -9,6 +9,12 @@
   const QUIET_MS = 700; // eða svona löng þögn
   const BEHIND_WORDS = 15; // hér er talvélin orðin á eftir
   const MAX_WORDS = 40; // elstu orðunum er sleppt umfram þetta
+
+  // Þegar tímalína textans er þekkt er lesið eftir henni í stað þess að bíða eftir orðunum.
+  const LEAD_MAC = 0.8; // `say` er svona lengi í gang (sek., mælt með Ava Premium)
+  const LEAD_CHROME = 0.2;
+  const MAX_SPEEDUP = 1.5; // mesta hröðun til að halda í við myndina
+  const MAX_LAG = 4; // sleppum bútum ef talvélin er orðin svona langt á eftir (sek.)
 
   const DEFAULTS = {
     enabled: true,
@@ -35,6 +41,14 @@
   let buffer = []; // orð sem bíða lesturs (rúllandi texti)
   let quietTimer = null;
   let unduckTimer = null;
+  const tracks = new Map(); // tímasettur texti sem YouTube-spilarinn hefur sótt
+  let track = null; // sá sem er á skjánum núna
+  let nextChunk = -1; // -1 = finna réttan stað út frá tímanum í myndinni
+  let lastTime = 0;
+
+  // Hjálparforritið er bara til fyrir Mac. Annars staðar eru raddir vafrans notaðar.
+  const MAC = /Mac/.test(navigator.platform);
+  const useMac = () => MAC && settings.engine === 'mac' && nativeOk;
 
   const active = () => settings.enabled && settings[SITE];
 
@@ -126,7 +140,11 @@
   function finished() {
     speaking = false;
     currentUtterance = null;
-    if (buffer.length) {
+    if (timeline()) {
+      resumeIfPaused();
+      unduckTimer = setTimeout(() => duck(false), 1200);
+      tick();
+    } else if (buffer.length) {
       resumeIfPaused();
       flush();
     } else if (pending) {
@@ -186,11 +204,11 @@
   }
 
   function speak(text, speedup = 1) {
-    const rate = settings.rate * speedup;
+    const rate = Math.round(settings.rate * speedup * 100) / 100;
     speaking = true;
     duck(true);
     const id = ++currentId;
-    const p = settings.engine === 'mac' ? nativePort() : null;
+    const p = useMac() ? nativePort() : null;
     if (p) {
       p.postMessage({ type: 'speak', id, text, voice: settings.macVoice, rate });
     } else {
@@ -198,10 +216,78 @@
     }
   }
 
+  // --- Upplestur eftir tímalínu (sjálfvirkur YouTube-texti) ---
+  function videoId() {
+    const short = location.pathname.match(/^\/shorts\/([^/]+)/);
+    return short ? short[1] : new URLSearchParams(location.search).get('v');
+  }
+
+  const timeline = () => (YOUTUBE && track && track.video === videoId() ? track : null);
+
+  function captionsOn() {
+    const b = document.querySelector('#movie_player .ytp-subtitles-button');
+    return b ? b.getAttribute('aria-pressed') === 'true' : youtubeWindows().length > 0;
+  }
+
+  // Passar að tímalínan sé sú sem er á skjánum, t.d. ef skipt er um tungumál.
+  function checkTrack(text) {
+    const words = text.split(' ');
+    const v = video();
+    if (!v || words.length < 3) return;
+    const candidates = [track, ...[...tracks.values()].reverse()]
+      .filter((t) => t && t.video === videoId());
+    const found = candidates.find((t) => matches(t.chunks, words, v.currentTime)) || null;
+    if (found !== track) {
+      track = found;
+      nextChunk = -1;
+    }
+  }
+
+  function tick() {
+    const tl = timeline();
+    const v = video();
+    if (!tl || !v || !active() || v.seeking) return;
+    if (document.querySelector('#movie_player.ad-showing') || !captionsOn()) return;
+
+    const { chunks } = tl;
+    const speed = v.playbackRate || 1;
+    const lead = useMac() ? LEAD_MAC : LEAD_CHROME;
+    const now = v.currentTime + lead * speed;
+    if (Math.abs(now - lastTime) > 3) nextChunk = -1; // spólað, eða auglýsingu lauk
+    lastTime = now;
+    if (nextChunk < 0) {
+      // Byrjum ekki í miðri setningu nema hún sé rétt að hefjast.
+      nextChunk = chunks.findIndex((c) => c.start > now - 1);
+      if (nextChunk < 0) nextChunk = chunks.length;
+    }
+    if (nextChunk >= chunks.length || chunks[nextChunk].start > now) return;
+
+    if (speaking) {
+      if (settings.waitForSpeech && !v.paused && now - chunks[nextChunk].start > 0.7) {
+        v.pause();
+        pausedByUs = true;
+      }
+      return;
+    }
+    if (v.paused) return;
+
+    if (!settings.waitForSpeech && now - chunks[nextChunk].start > MAX_LAG * speed) {
+      while (nextChunk + 1 < chunks.length && chunks[nextChunk + 1].start <= now) nextChunk++;
+    }
+    const { words } = chunks[nextChunk++];
+    const text = words.join(' ');
+    // Hraðinn er valinn svo búturinn klárist áður en sá næsti byrjar.
+    const end = nextChunk < chunks.length ? chunks[nextChunk].start : Infinity;
+    const seconds = Math.max(0.5, (end - now) / speed - lead);
+    const needed = (Math.max(words.length, text.length / 6) / seconds) * 60 / 180;
+    speak(text, Math.min(MAX_SPEEDUP, Math.max(1, needed / settings.rate)));
+  }
+
   function stopAll() {
     pending = null;
     buffer = [];
     shownWords = [];
+    nextChunk = -1;
     lastText = '';
     clearTimeout(quietTimer);
     currentUtterance = null;
@@ -217,6 +303,8 @@
     if (!active()) return;
     const text = currentSubtitle();
     if (YOUTUBE) {
+      if (text) checkTrack(text);
+      if (timeline()) return; // tick() sér um lesturinn
       const windows = youtubeWindows();
       // Glugginn getur horfið augnablik; þá gildir það sem var síðast.
       const rolling = windows.length
@@ -251,6 +339,20 @@
     // Þegar spólað er eða skipt um myndband á gamli textinn ekki við lengur.
     document.addEventListener('seeking', (e) => { if (e.target === video()) stopAll(); }, true);
     document.addEventListener('yt-navigate-start', stopAll);
+    window.addEventListener('message', (e) => {
+      if (e.source !== window || !e.data || e.data.talvel !== 'track') return;
+      const chunks = buildChunks(e.data.events);
+      if (!chunks.length) return;
+      tracks.delete(e.data.key);
+      tracks.set(e.data.key, { video: e.data.video, chunks });
+      if (tracks.size > 5) tracks.delete(tracks.keys().next().value);
+      if (e.data.video === videoId()) {
+        track = tracks.get(e.data.key);
+        nextChunk = -1;
+      }
+    });
+    window.postMessage({ talvel: 'hello' }, location.origin);
+    setInterval(tick, 100);
   }
 
   new MutationObserver(() => {

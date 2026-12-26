@@ -12,6 +12,9 @@ const DEFAULTS = {
   onlyGood: true,
 };
 
+// Hjálparforritið með röddum Makkans er bara til fyrir Mac.
+const MAC = /Mac/.test(navigator.platform);
+
 const $ = (id) => document.getElementById(id);
 const save = (obj) => chrome.storage.sync.set(obj);
 const isGood = (name) => /Premium|Enhanced|Neural|Natural/i.test(name);
@@ -46,6 +49,16 @@ function fillMacVoices(selected) {
     $('macStatus').className = '';
   });
 }
+
+$('testChrome').addEventListener('click', () => {
+  const u = new SpeechSynthesisUtterance('Hello! This is how I will sound when I read the subtitles.');
+  const voice = speechSynthesis.getVoices().find((v) => v.name === $('voiceName').value);
+  if (voice) u.voice = voice;
+  u.lang = voice ? voice.lang : 'en-US';
+  u.rate = parseFloat($('rate').value);
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+});
 
 $('test').addEventListener('click', () => {
   chrome.runtime.sendNativeMessage(HOST, {
@@ -99,15 +112,17 @@ chrome.storage.sync.get(DEFAULTS, (s) => {
   $('enabled').checked = s.enabled;
   $('netflix').checked = s.netflix;
   $('youtube').checked = s.youtube;
-  $('engine').value = s.engine;
-  showEngine(s.engine);
+  const engine = MAC ? s.engine : 'chrome';
+  $('engineBox').hidden = !MAC;
+  $('engine').value = engine;
+  showEngine(engine);
   $('waitForSpeech').checked = s.waitForSpeech;
   $('rate').value = s.rate;
   $('rateVal').textContent = s.rate + 'x';
   $('duckLevel').value = s.duckLevel;
   $('duckVal').textContent = Math.round(s.duckLevel * 100) + '%';
   $('onlyGood').checked = s.onlyGood;
-  fillMacVoices(s.macVoice);
+  if (MAC) fillMacVoices(s.macVoice);
   fillVoices(s.voiceName);
   speechSynthesis.onvoiceschanged = () => fillVoices($('voiceName').value || s.voiceName);
 });
