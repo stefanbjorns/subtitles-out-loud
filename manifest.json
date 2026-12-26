@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Texta talvél",
+  "version": "1.2",
+  "description": "Les enska textann á Netflix og YouTube upphátt með talvél.",
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Texta talvél"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "texti.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAynmuMlaKjdQLFhCYmwJoshzDApoFWgDIBLIs3RYCu4r4Fe9+J2xaW1PgIhjOUAVoz17a24hlAmBEDKmQUPPAWmho+gN64WjsSJRBJCgdshjv1J6sbgZb5ba3YqPHG9o/+VpSxnRty9xwrQcRTHSrAHZssnFgp6v3+09Arm4hG7t26lKz00g+8oAkp3gvIh7kgSq5o/lDuFoFDaHnVyuTXfWdCbpAHbMJ/MNcTMj1eJUXVDffNZM+y3GDvQfCNdAdphOTeY+wyFIuGsg4q5CQcjO6brCNHgZFpHacj5gRivNGLS7kd14bpvzZIouQ460QklyuWHg1nw4cmdxxHO9ftwIDAQAB",
+  "background": {
+    "service_worker": "background.js"
+  }
+}
