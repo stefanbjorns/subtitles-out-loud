@@ -9,7 +9,19 @@ Works in Chrome and Edge, on **Mac and Windows**.
 - Never reads text in square brackets, such as `[Music]`.
 - Lowers the video's own sound while it speaks.
 
-**Guide:** [Download](#download) · [Windows](#windows) · [Mac](#mac) · [How to use](#how-to-use) · [No sound?](#no-sound) · [Íslenska](#íslenska)
+**Guide:** [Let an AI do it](#let-an-ai-install-it) · [Download](#download) · [Windows](#windows) · [Mac](#mac) · [How to use](#how-to-use) · [No sound?](#no-sound) · [Íslenska](#íslenska)
+
+## Let an AI install it
+
+If you use an AI assistant that can run commands on your computer, such as Claude Code or Codex, paste this:
+
+```text
+Install the browser extension Subtitles Out Loud for me. Read and follow the instructions in
+https://github.com/stefanbjorns/subtitles-out-loud/blob/main/AGENTS.md
+Do everything you can yourself and guide me step by step through the rest.
+```
+
+It will still ask you to do a few clicks in the browser. An AI that can only chat can guide you through the steps. Prefer to do it yourself? Follow the steps below.
 
 ## Download
 
@@ -82,6 +94,18 @@ Virkar í Chrome og Edge, á **Mac og Windows**.
 - Les líka sjálfvirkan texta á YouTube (auto-generated).
 - Texti innan hornklofa, t.d. `[Music]`, er aldrei lesinn.
 - Lækkar hljóðið í myndinni á meðan talað er.
+
+### Láttu gervigreind setja þetta upp
+
+Ef þú notar gervigreind sem getur keyrt skipanir á tölvunni, t.d. Claude Code eða Codex, geturðu límt þetta inn:
+
+```text
+Install the browser extension Subtitles Out Loud for me. Read and follow the instructions in
+https://github.com/stefanbjorns/subtitles-out-loud/blob/main/AGENTS.md
+Do everything you can yourself and guide me step by step through the rest.
+```
+
+Hún biður þig samt um nokkra smelli í vafranum.
 
 ### Sækja viðbótina
 
