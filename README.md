@@ -1,9 +1,9 @@
-# Texta talvél
+# Subtitles Out Loud
 
 *Made by [Stefán Þór Björnsson](https://github.com/stefanbjorns)*
 
 A browser extension that reads English subtitles **out loud** while you watch **YouTube** and **Netflix**.
-Works in Chrome and Edge, on **Mac and Windows**. ("Texta talvél" is Icelandic for "subtitle speech machine".)
+Works in Chrome and Edge, on **Mac and Windows**.
 
 - Reads YouTube's auto-generated captions, in time with the video.
 - Never reads text in square brackets, such as `[Music]`.

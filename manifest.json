@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Texta talvél",
-  "version": "1.4",
-  "description": "Les enska textann á Netflix og YouTube upphátt með talvél. Made by Stefán Þór Björnsson.",
+  "name": "Subtitles Out Loud",
+  "version": "1.5",
+  "description": "Reads English subtitles out loud on YouTube and Netflix. Made by Stefán Þór Björnsson.",
   "permissions": [
     "storage",
     "nativeMessaging"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Texta talvél"
+    "default_title": "Subtitles Out Loud"
   },
   "content_scripts": [
     {

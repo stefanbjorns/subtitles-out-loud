@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs the helper that gives Texta talvél access to the macOS voices.
+# Installs the helper that gives Subtitles Out Loud access to the macOS voices.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -27,7 +27,7 @@ install_for() {
   cat > "$1/NativeMessagingHosts/$NAME.json" <<JSON
 {
   "name": "$NAME",
-  "description": "Texta talvél – reads subtitles with macOS voices",
+  "description": "Subtitles Out Loud – reads subtitles with macOS voices",
   "path": "$DEST/talvel_host.py",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$ID/"]

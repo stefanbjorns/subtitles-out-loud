@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Hjálparforrit fyrir Texta talvél.
+"""Hjálparforrit fyrir Subtitles Out Loud.
 
 Chrome sendir hingað texta (native messaging) og forritið les hann upp með
 `say`, sem hefur aðgang að Premium/Enhanced-röddum macOS.

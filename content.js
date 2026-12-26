@@ -64,7 +64,7 @@
       if (msg.type === 'unavailable') {
         nativeOk = false;
         port = null;
-        console.warn('Texta talvél: hjálparforritið svarar ekki, nota raddir Chrome.');
+        console.warn('Subtitles Out Loud: hjálparforritið svarar ekki, nota raddir Chrome.');
         if (speaking) finished();
       }
     });
