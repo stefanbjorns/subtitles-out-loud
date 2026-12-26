@@ -66,6 +66,12 @@ The voices are not included, because they belong to Apple, Microsoft and Google.
 node --test test/*.test.js
 ```
 
+## License
+
+Copyright 2026 Stefán Þór Björnsson. Licensed under the [Apache License 2.0](LICENSE).
+
+You are free to use, change and share this extension. If you distribute it or anything based on it, you must keep the copyright notices and include the [NOTICE](NOTICE) file, which credits **Stefán Þór Björnsson**, and state what you changed.
+
 ---
 
 ## Íslenska
@@ -126,6 +132,10 @@ Sæktu ZIP-skrána aftur, settu nýju skrárnar í sömu möppu og ýttu á ↻ 
 ### Um raddirnar
 
 Raddirnar fylgja ekki með, því þær tilheyra Apple, Microsoft og Google. Hver og einn sækir þær ókeypis eins og lýst er að ofan.
+
+### Leyfi
+
+Öllum er frjálst að nota, breyta og deila viðbótinni samkvæmt [Apache 2.0](LICENSE). Þeir sem dreifa henni, eða einhverju sem byggir á henni, verða að láta [NOTICE](NOTICE)-skrána með nafni **Stefáns Þórs Björnssonar** fylgja og taka fram hverju var breytt.
 
 ---
 
