@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Texta talvél",
   "version": "1.3",
-  "description": "Les enska textann á Netflix og YouTube upphátt með talvél.",
+  "description": "Les enska textann á Netflix og YouTube upphátt með talvél. Made by Stefán Þór Björnsson.",
   "permissions": [
     "storage",
     "nativeMessaging"

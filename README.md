@@ -1,5 +1,7 @@
 # Texta talvél
 
+*Made by [Stefán Þór Björnsson](https://github.com/stefanbjorns)*
+
 Vafraviðbót sem les enska skjátextann á **YouTube** og **Netflix** upphátt á meðan þú horfir.
 Virkar í Chrome og Edge, á **Mac og Windows**.
 
@@ -66,3 +68,7 @@ node --test prof/*.test.js
 ```
 
 Heitið `is.talvel.netflix` á hjálparforritinu er frá því viðbótin var bara fyrir Netflix og helst óbreytt svo eldri uppsetningar virki.
+
+## Höfundur
+
+Made by **Stefán Þór Björnsson** · [@stefanbjorns](https://github.com/stefanbjorns)
