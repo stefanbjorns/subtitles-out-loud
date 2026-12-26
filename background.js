@@ -1,6 +1,5 @@
 // Milliliður á milli síðunnar (Netflix eða YouTube) og hjálparforritsins á Makkanum.
-// Heitið er frá því viðbótin var bara fyrir Netflix. Það er skráð hjá Chrome, svo það helst óbreytt.
-const HOST = 'is.talvel.netflix';
+const HOST = 'is.talvel.texta';
 
 chrome.runtime.onConnect.addListener((page) => {
   if (page.name !== 'talvel') return;

@@ -1,20 +1,20 @@
 #!/bin/bash
-# Setur upp hjálparforritið sem gefur Texta talvél aðgang að röddum macOS.
+# Installs the helper that gives Texta talvél access to the macOS voices.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SUPPORT="$HOME/Library/Application Support"
-DEST="$SUPPORT/NetflixTalvel"
-NAME="is.talvel.netflix"
+DEST="$SUPPORT/TextaTalvel"
+NAME="is.talvel.texta"
 ID="$(tr -d '[:space:]' < "$HERE/extension_id.txt")"
 
 if [ "$(uname)" != "Darwin" ]; then
-  echo "Þetta er bara fyrir Mac. Á Windows þarf ekkert hjálparforrit."
+  echo "This is for Mac only. Windows does not need a helper."
   exit 1
 fi
 if ! /usr/bin/python3 -c 'pass' 2>/dev/null; then
-  echo "Python vantar. Keyrðu fyrst:  xcode-select --install"
-  echo "Keyrðu svo þessa skrá aftur."
+  echo "Python is missing. First run:  xcode-select --install"
+  echo "Then run this script again."
   exit 1
 fi
 
@@ -27,16 +27,16 @@ install_for() {
   cat > "$1/NativeMessagingHosts/$NAME.json" <<JSON
 {
   "name": "$NAME",
-  "description": "Texta talvél – les texta með röddum macOS",
+  "description": "Texta talvél – reads subtitles with macOS voices",
   "path": "$DEST/talvel_host.py",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$ID/"]
 }
 JSON
-  echo "Sett upp fyrir: $(basename "$1")"
+  echo "Installed for: $(basename "$1")"
 }
 
 install_for "$SUPPORT/Google/Chrome"
 if [ -d "$SUPPORT/Microsoft Edge" ]; then install_for "$SUPPORT/Microsoft Edge"; fi
 
-echo "Búið. Endurræstu vafrann."
+echo "Done. Restart your browser."

@@ -1,4 +1,4 @@
-const HOST = 'is.talvel.netflix';
+const HOST = 'is.talvel.texta';
 const DEFAULTS = {
   enabled: true,
   netflix: true,
